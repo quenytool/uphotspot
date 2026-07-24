@@ -1,4 +1,4 @@
-import { getRecentSnapshots, type Snapshot } from '../utils/snapshotStorage'
+import { getRecentSnapshots } from '../utils/snapshotStorage'
 
 interface PlatformStats {
   source: string
@@ -21,7 +21,7 @@ interface CrawlerStatus {
   itemCount: number
 }
 
-export default defineEventHandler(async () => {
+export default defineCachedEventHandler(async () => {
   const snapshots = await getRecentSnapshots(7)
 
   // 计算平台分布
@@ -147,6 +147,9 @@ export default defineEventHandler(async () => {
     })),
     crawlerStatus
   }
+}, {
+  maxAge: 120,
+  name: 'dashboard',
 })
 
 function parseHeat(heat?: string): number {

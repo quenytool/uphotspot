@@ -3,9 +3,7 @@
  * 使用 Vercel Blob 存储每日热榜快照
  */
 
-import { put, get, list } from '@vercel/blob'
-
-const BLOB_PREFIX = 'snapshots'
+import { put } from '@vercel/blob'
 
 export interface SnapshotItem {
   id: string
@@ -65,7 +63,8 @@ export async function saveSnapshot(source: string, data: SnapshotItem[]): Promis
   const key = getBlobKey(today)
   await put(key, JSON.stringify(snapshot), {
     contentType: 'application/json',
-    access: 'private'
+    access: 'private',
+    allowOverwrite: true,
   })
 }
 

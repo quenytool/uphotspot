@@ -1,7 +1,7 @@
 import { generateDailyReport, type DailyReport } from '../utils/dailyReport'
 import { getRecentSnapshots } from '../utils/snapshotStorage'
 
-export default defineEventHandler(async (event): Promise<DailyReport | { error: string }> => {
+export default defineCachedEventHandler(async (event): Promise<DailyReport | { error: string }> => {
   const query = getQuery(event)
   const date = query.date as string | undefined
 
@@ -30,4 +30,11 @@ export default defineEventHandler(async (event): Promise<DailyReport | { error: 
   }
 
   return report
+}, {
+  maxAge: 600,
+  name: 'daily',
+  getKey: (event) => {
+    const q = getQuery(event)
+    return (q.date as string) || new Date().toISOString().split('T')[0]
+  },
 })

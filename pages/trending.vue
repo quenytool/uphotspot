@@ -27,13 +27,23 @@ interface TrendItem {
   lastSeen: string
 }
 
-const { data: trendData, pending } = await useFetch<{ data: TrendItem[]; count: number }>('/api/trending', {
+const { data: trendData, pending, refresh: refreshTrend } = await useFetch<{ data: TrendItem[]; count: number }>('/api/trending', {
+  key: 'trending-page-trend',
   query: { days: 7 },
   default: () => ({ data: [], count: 0 })
 })
 
-const { data: hotData } = await useFetch<{ data: HotItem[]; count: number }>('/api/all', {
+const { data: hotData, refresh: refreshHot } = await useFetch<{ data: HotItem[]; count: number }>('/api/all', {
+  key: 'trending-page-hot',
   default: () => ({ data: [], count: 0 })
+})
+
+onMounted(() => {
+  const id = setInterval(() => {
+    refreshTrend()
+    refreshHot()
+  }, 60_000)
+  onBeforeUnmount(() => clearInterval(id))
 })
 
 const sortedByScore = computed(() =>
@@ -72,7 +82,7 @@ const hasTrendData = computed(() => (trendData.value?.data?.length || 0) > 0)
 
         <div class="trend-stats">
           <div class="stat-card">
-            <strong>{{ data?.count || 0 }}</strong>
+            <strong>{{ trendData?.count || 0 }}</strong>
             <span>追踪中的话题</span>
           </div>
           <div class="stat-card">

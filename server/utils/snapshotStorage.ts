@@ -1,9 +1,8 @@
 /**
- * 历史快照存储
- * 使用 Vercel Blob 存储每日热榜快照
+ * 历史快照读取
+ * 写入仅在 server/api/cron-snapshots.ts (Vercel Cron 每天 0 点)
+ * 任何用户请求路径只能调这里的 getSnapshot / getRecentSnapshots / calculateTrends
  */
-
-import { put } from '@vercel/blob'
 
 export interface SnapshotItem {
   id: string
@@ -27,45 +26,6 @@ export interface Snapshot {
 
 function getBlobKey(date: string): string {
   return `${date}.json`
-}
-
-export async function saveSnapshot(source: string, data: SnapshotItem[]): Promise<void> {
-  const today = new Date().toISOString().split('T')[0]
-  // 白名单校验 source
-  if (!/^[a-z0-9]+$/.test(source)) return
-  const safeSource = source.replace(/\.\./g, '')
-
-  // 获取当天已存在的快照
-  let snapshot: Snapshot
-  try {
-    const existing = await getSnapshot(today)
-    snapshot = existing || {
-      date: today,
-      timestamp: new Date().toISOString(),
-      sources: {}
-    }
-  } catch {
-    snapshot = {
-      date: today,
-      timestamp: new Date().toISOString(),
-      sources: {}
-    }
-  }
-
-  // 更新该数据源的内容
-  snapshot.sources[source] = {
-    data: data.slice(0, 100),
-    count: data.length
-  }
-  snapshot.timestamp = new Date().toISOString()
-
-  // 保存到 Vercel Blob
-  const key = getBlobKey(today)
-  await put(key, JSON.stringify(snapshot), {
-    contentType: 'application/json',
-    access: 'private',
-    allowOverwrite: true,
-  })
 }
 
 export async function getSnapshot(date: string): Promise<Snapshot | null> {

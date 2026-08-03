@@ -8,6 +8,7 @@ export interface HotItem {
   category: string
   tags?: string[]
   createdAt: string
+  isFallback?: boolean
 }
 
 export interface HotSource {

@@ -13,7 +13,16 @@ useSeoMeta({
 })
 
 const { data: hotData, pending, error, refresh } = await useFetch('/api/all', {
+  key: 'home-hot-list',
   default: () => ({ data: [], count: 0, updatedAt: '' }),
+})
+
+// 长生命周期 tab 自动刷新，每 60s 拉一次最新数据
+onMounted(() => {
+  const id = setInterval(() => {
+    refresh()
+  }, 60_000)
+  onBeforeUnmount(() => clearInterval(id))
 })
 
 const displayList = computed<HotItem[]>(() => hotData.value?.data?.slice(0, 16) || [])

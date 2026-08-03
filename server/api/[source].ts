@@ -9,25 +9,44 @@ export default defineEventHandler(async (event) => {
   const source = getRouterParam(event, 'source')
 
   if (source === 'all') {
-    // 串行请求避免并发过高导致部分失败
-    const results = []
-    for (const src of validSources) {
-      try {
-        const result = await normalizeSourceData(src)
-        results.push(result)
-        // 请求间隔，避免触发限流
-        await new Promise(r => setTimeout(r, 100))
-      } catch (e) {
-        console.warn(`[${src}] Failed:`, e)
+    // 5 个一批并行抓取，避开 UAPIS 限流；6s 总超时避免 Vercel 10s 函数超时
+    const BATCH_SIZE = 5
+    const BATCH_DELAY_MS = 100
+    const TOTAL_TIMEOUT_MS = 6000
+
+    const overallTimer = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Overall timeout')), TOTAL_TIMEOUT_MS)
+    })
+
+    const settled: Awaited<ReturnType<typeof normalizeSourceData>>[] = []
+
+    const work = (async () => {
+      for (let i = 0; i < validSources.length; i += BATCH_SIZE) {
+        const batch = validSources.slice(i, i + BATCH_SIZE)
+        const batchResults = await Promise.allSettled(batch.map(src => normalizeSourceData(src)))
+        for (const r of batchResults) {
+          if (r.status === 'fulfilled') settled.push(r.value)
+        }
+        if (i + BATCH_SIZE < validSources.length) {
+          await new Promise(r => setTimeout(r, BATCH_DELAY_MS))
+        }
       }
+    })()
+
+    try {
+      await Promise.race([work, overallTimer])
+    } catch (e) {
+      console.warn(`[all] Work interrupted:`, e)
     }
 
-    const allData = results.flatMap(item => item.data)
+    const allData = settled.flatMap(item => item.data)
+    const hasFallback = settled.some(item => item.isFallback)
 
     return {
       source: 'all',
       updatedAt: new Date().toISOString(),
       count: allData.length,
+      isFallback: hasFallback,
       data: allData
         .sort((a, b) => (a.rank || 0) - (b.rank || 0))
         .slice(0, 100),
@@ -69,6 +88,7 @@ async function normalizeSourceData(source: string) {
         source,
         updatedAt: new Date().toISOString(),
         count: fallback.length,
+        isFallback: true,
         data: fallback,
       }
     }
@@ -87,6 +107,7 @@ async function normalizeSourceData(source: string) {
       source,
       updatedAt: new Date().toISOString(),
       count: fallback.length,
+      isFallback: true,
       data: fallback,
     }
   }
@@ -168,5 +189,6 @@ function getFallbackList(source: string) {
     category: inferCategory(source),
     tags: [],
     createdAt: new Date(Date.now() - idx * 1000 * 60 * 18).toISOString(),
+    isFallback: true,
   }))
 }

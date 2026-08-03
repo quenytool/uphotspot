@@ -4,7 +4,7 @@
  * 鉴权: Authorization: Bearer <CRON_SECRET>
  *
  * 关键设计: 并行抓所有源 → 内存合并 → 单次 put 写整个 snapshot
- * 避免 saveSnapshot 的读-改-写竞态 (并发 put 会互相覆盖)
+ * 这是项目里唯一会写 Vercel Blob 的地方, 避免多次并发 put 互相覆盖
  */
 
 import { put } from '@vercel/blob'

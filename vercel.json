@@ -6,7 +6,7 @@
   "regions": ["iad1"],
   "crons": [
     {
-      "path": "/api/github-trending",
+      "path": "/api/cron-snapshots",
       "schedule": "0 0 * * *"
     }
   ]

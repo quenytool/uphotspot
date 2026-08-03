@@ -25,7 +25,6 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/': { swr: 60 },
     '/c/**': { swr: 60 },
     '/n/**': { swr: 60 },
   },

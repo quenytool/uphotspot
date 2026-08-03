@@ -9,8 +9,16 @@ useSeoMeta({
   description: '查看跨平台聚合后的实时热点总榜。',
 })
 
-const { data, pending } = await useFetch('/api/all', {
+const { data, pending, refresh } = await useFetch('/api/all', {
+  key: 'hot-page-list',
   default: () => ({ data: [] as HotItem[], count: 0, updatedAt: '' }),
+})
+
+onMounted(() => {
+  const id = setInterval(() => {
+    refresh()
+  }, 60_000)
+  onBeforeUnmount(() => clearInterval(id))
 })
 </script>
 

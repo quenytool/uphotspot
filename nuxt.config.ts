@@ -27,6 +27,9 @@ export default defineNuxtConfig({
   routeRules: {
     '/c/**': { swr: 60 },
     '/n/**': { swr: 60 },
+    '/api/all': { swr: 60 },
+    '/api/[source]': { swr: 60 },
+    '/api/topics': { swr: 60 },
   },
 
   css: ['~/assets/css/global.css'],

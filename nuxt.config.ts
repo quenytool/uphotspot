@@ -2,6 +2,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2024-04-03',
   devtools: { enabled: true },
 
+  modules: ['@vercel/analytics'],
+
   app: {
     head: {
       title: '上升热点 - 聚合全网热点',
